@@ -9,7 +9,7 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var audioManager = AudioManager()
-    
+
     var body: some View {
         MainView(audioManager: audioManager)
     }
@@ -19,28 +19,27 @@ struct ContentView: View {
 private struct MainView: View {
     let audioManager: AudioManager
     @State private var showingInfo = false
-    
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         ZStack {
-            Color(UIColor { traitCollection in
-                traitCollection.userInterfaceStyle == .dark ? .black : .white
-            })
-            .ignoresSafeArea()
-            
+            AppTheme.backgroundGradient(for: colorScheme)
+                .ignoresSafeArea()
+
             VStack(spacing: 0) {
                 HStack {
                     HeaderView(audioManager: audioManager)
-                    
+
                     Button(action: { showingInfo = true }) {
                         Image(systemName: "info.circle")
-                            .foregroundColor(.gray)
+                            .foregroundColor(AppTheme.secondaryText(for: colorScheme))
                             .font(.system(size: 22))
                     }
                     .padding(.trailing, 16)
                 }
                 .padding(.top, 16)
                 .padding(.bottom, 24)
-                
+
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 32) {
                         // Airport Selection Section with proper spacing
@@ -48,27 +47,27 @@ private struct MainView: View {
                             HStack(spacing: 8) {
                                 Text("AIRPORT SELECT")
                                     .sectionHeaderStyle()
-                                
+
                                 Image(systemName: "airplane")
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(AppTheme.secondaryText(for: colorScheme))
                             }
                             .padding(.horizontal)
-                            
+
                             AirportSelectionView(audioManager: audioManager)
                                 .padding(.horizontal)
                         }
-                        
+
                         // Audio Controls Section with more top spacing
                         VStack(alignment: .leading, spacing: 20) {
                             Text("AUDIO CONTROLS")
                                 .sectionHeaderStyle()
                                 .padding(.horizontal)
-                                .padding(.top, 12) // Add extra top padding
-                            
+                                .padding(.top, 12)
+
                             AudioControlsView(audioManager: audioManager)
                                 .padding(.horizontal)
                         }
-                        .padding(.top, 24) // Increase top padding to create more space
+                        .padding(.top, 24)
                     }
                     .padding(.bottom, 20)
                 }
@@ -84,22 +83,23 @@ private struct MainView: View {
 // MARK: - Header View
 private struct HeaderView: View {
     @ObservedObject var audioManager: AudioManager
-    
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         HStack(spacing: 24) {
             StatusIndicator(
                 isActive: audioManager.isATCPlaying && audioManager.isATCPowered,
-                color: .green,
+                color: AppTheme.atcAccent(for: colorScheme),
                 text: "ATC"
             )
             StatusIndicator(
                 isActive: audioManager.isMusicPlaying && audioManager.isMusicPowered,
-                color: .blue,
+                color: AppTheme.musicAccent(for: colorScheme),
                 text: "MUSIC"
             )
             if audioManager.isLoading {
                 ProgressView()
-                    .tint(.green)
+                    .tint(AppTheme.atcAccent(for: colorScheme))
             }
             Spacer()
         }
@@ -110,10 +110,10 @@ private struct HeaderView: View {
 // MARK: - Airport Selection View
 private struct AirportSelectionView: View {
     @ObservedObject var audioManager: AudioManager
-    
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            // Current Airport Status Card
             CurrentAirportCard(
                 cityName: currentCity,
                 airportName: audioManager.selectedFeed?.name ?? "",
@@ -121,32 +121,33 @@ private struct AirportSelectionView: View {
                 statusColor: statusColor
             )
             .zIndex(1)
-            
-            // Inline picker view for selecting an airport.
+
             AirportPickerSection(audioManager: audioManager)
-                .frame(height: 90) // Adjust this height as needed
+                .frame(height: 90)
                 .padding(.top, 8)
                 .zIndex(0)
         }
         .padding(.vertical, 16)
     }
-    
+
     private var currentCity: String {
         audioManager.selectedFeed?.city ?? audioManager.atcFeeds[0].city
     }
-    
+
     private var statusText: String {
         if !audioManager.isATCPowered {
             return "OFFLINE"
         }
         return audioManager.streamStatus[currentCity] ?? false ? "LIVE" : "OFFLINE"
     }
-    
+
     private var statusColor: Color {
         if !audioManager.isATCPowered {
-            return .red
+            return colorScheme == .dark ? Color(red: 0.95, green: 0.35, blue: 0.35) : Color(red: 0.85, green: 0.25, blue: 0.25)
         }
-        return audioManager.streamStatus[currentCity] ?? false ? .green : .red
+        return audioManager.streamStatus[currentCity] ?? false
+            ? AppTheme.liveAccent(for: colorScheme)
+            : (colorScheme == .dark ? Color(red: 0.95, green: 0.35, blue: 0.35) : Color(red: 0.85, green: 0.25, blue: 0.25))
     }
 }
 
@@ -156,20 +157,19 @@ private struct CurrentAirportCard: View {
     let airportName: String
     let statusText: String
     let statusColor: Color
-    
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         VStack(spacing: 12) {
             HStack {
                 Text(cityName)
                     .font(.system(.title3, design: .monospaced))
-                    .foregroundColor(Color(UIColor { traitCollection in
-                        traitCollection.userInterfaceStyle == .dark ? .white : .black
-                    }))
+                    .foregroundColor(AppTheme.primaryText(for: colorScheme))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                
+
                 Spacer()
-                
+
                 Text(statusText)
                     .font(.system(.caption, design: .monospaced))
                     .foregroundColor(statusColor)
@@ -180,11 +180,11 @@ private struct CurrentAirportCard: View {
                             .stroke(statusColor, lineWidth: 1)
                     )
             }
-            
+
             if !airportName.isEmpty {
                 Text(airportName)
                     .font(.system(.caption, design: .monospaced))
-                    .foregroundColor(Color(.secondaryLabel))
+                    .foregroundColor(AppTheme.secondaryText(for: colorScheme))
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -193,12 +193,20 @@ private struct CurrentAirportCard: View {
         .padding(.horizontal, 16)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(UIColor { traitCollection in
-                    traitCollection.userInterfaceStyle == .dark ?
-                        UIColor(white: 0.1, alpha: 1.0) :
-                        UIColor.systemBackground
-                }))
-                .shadow(color: Color(.sRGBLinear, white: 0, opacity: 0.05), radius: 10, y: 2)
+                .fill(AppTheme.cardGradient(for: colorScheme))
+                .shadow(color: colorScheme == .dark
+                    ? Color.purple.opacity(0.08)
+                    : Color.orange.opacity(0.10),
+                    radius: 12, y: 4)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(
+                    colorScheme == .dark
+                        ? Color.white.opacity(0.06)
+                        : Color.white.opacity(0.5),
+                    lineWidth: 0.5
+                )
         )
     }
 }
@@ -206,17 +214,26 @@ private struct CurrentAirportCard: View {
 // MARK: - Airport Picker Section
 private struct AirportPickerSection: View {
     @ObservedObject var audioManager: AudioManager
-    
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(UIColor { traitCollection in
-                    traitCollection.userInterfaceStyle == .dark ?
-                        UIColor(white: 0.1, alpha: 1.0) :
-                        UIColor.systemBackground
-                }))
-                .shadow(color: Color(.sRGBLinear, white: 0, opacity: 0.05), radius: 10, y: 2)
-            
+                .fill(AppTheme.cardGradient(for: colorScheme))
+                .shadow(color: colorScheme == .dark
+                    ? Color.purple.opacity(0.08)
+                    : Color.orange.opacity(0.10),
+                    radius: 12, y: 4)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(
+                            colorScheme == .dark
+                                ? Color.white.opacity(0.06)
+                                : Color.white.opacity(0.5),
+                            lineWidth: 0.5
+                        )
+                )
+
             ATCPickerView(
                 feeds: audioManager.atcFeeds,
                 selectedFeed: Binding(
@@ -237,26 +254,27 @@ private struct AirportPickerSection: View {
 // MARK: - Audio Controls View
 private struct AudioControlsView: View {
     @ObservedObject var audioManager: AudioManager
-    
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         VStack(spacing: 16) {
             AudioControlPanel(
                 title: "ATC",
                 isActive: audioManager.isATCPlaying,
                 isPowered: audioManager.isATCPowered,
-                color: .green,
+                color: AppTheme.atcAccent(for: colorScheme),
                 volume: Binding(
                     get: { audioManager.atcVolume },
                     set: { audioManager.updateATCVolume($0) }
                 ),
                 onPowerToggle: audioManager.toggleATC
             )
-            
+
             AudioControlPanel(
                 title: "AMBIENT MUSIC",
                 isActive: audioManager.isMusicPlaying,
                 isPowered: audioManager.isMusicPowered,
-                color: .blue,
+                color: AppTheme.musicAccent(for: colorScheme),
                 volume: Binding(
                     get: { audioManager.musicVolume },
                     set: { audioManager.updateMusicVolume($0) }
@@ -272,26 +290,23 @@ struct StatusIndicator: View {
     let isActive: Bool
     let color: Color
     let text: String
-    
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         HStack(spacing: 8) {
             Circle()
-                .fill(isActive ? color : Color(.systemGray4))
+                .fill(isActive ? color : AppTheme.secondaryText(for: colorScheme).opacity(0.4))
                 .frame(width: 8, height: 8)
-            
+
             Text(text)
                 .font(.system(.caption, design: .monospaced))
-                .foregroundColor(isActive ? color : Color(.systemGray2))
+                .foregroundColor(isActive ? color : AppTheme.secondaryText(for: colorScheme))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(Color(UIColor { traitCollection in
-                    traitCollection.userInterfaceStyle == .dark ? 
-                        UIColor.gray.withAlphaComponent(0.1) :
-                        UIColor.systemGray6
-                }))
+                .fill(AppTheme.cardBackground(for: colorScheme).opacity(0.6))
         )
     }
 }
@@ -301,37 +316,35 @@ struct AirportCell: View {
     let isSelected: Bool
     let isOnline: Bool
     let onTap: () -> Void
-    
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 16) {
-                // Airport Icon
                 Image(systemName: "airplane")
-                    .foregroundColor(isSelected ? .green : .gray)
-                
-                // Airport Info
+                    .foregroundColor(isSelected ? AppTheme.atcAccent(for: colorScheme) : AppTheme.secondaryText(for: colorScheme))
+
                 VStack(alignment: .leading, spacing: 4) {
                     Text(feed.name)
                         .font(.system(.body, design: .monospaced))
-                        .foregroundColor(isSelected ? .green : .white)
-                    
+                        .foregroundColor(isSelected ? AppTheme.atcAccent(for: colorScheme) : AppTheme.primaryText(for: colorScheme))
+
                     Text("\(feed.city), \(feed.state ?? feed.country)")
                         .font(.system(.caption, design: .monospaced))
-                        .foregroundColor(.gray)
+                        .foregroundColor(AppTheme.secondaryText(for: colorScheme))
                 }
-                
+
                 Spacer()
-                
-                // Live Indicator
+
                 LiveIndicator(isOnline: isOnline)
             }
             .padding()
             .background(
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.gray.opacity(0.1))
+                    .fill(AppTheme.cardBackground(for: colorScheme).opacity(0.5))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12)
-                            .stroke(isSelected ? Color.green : Color.clear, lineWidth: 1)
+                            .stroke(isSelected ? AppTheme.atcAccent(for: colorScheme) : Color.clear, lineWidth: 1)
                     )
             )
         }
@@ -346,19 +359,20 @@ struct AudioControlPanel: View {
     let color: Color
     let volume: Binding<Float>
     let onPowerToggle: () -> Void
-    
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(title)
                 .sectionHeaderStyle()
-            
+
             HStack(spacing: 24) {
                 AudioWaveform(isActive: isPowered, color: color)
                     .frame(width: 60, height: 30)
-                
+
                 PowerToggle(isOn: isPowered, color: color, onToggle: onPowerToggle)
                     .frame(width: 51)
-                
+
                 VolumeSlider(value: volume, color: color)
                     .frame(maxWidth: .infinity)
             }
@@ -366,12 +380,20 @@ struct AudioControlPanel: View {
         .padding(16)
         .background(
             RoundedRectangle(cornerRadius: 16)
-                .fill(Color(UIColor { traitCollection in
-                    traitCollection.userInterfaceStyle == .dark ?
-                        UIColor(white: 0.1, alpha: 1.0) :
-                        UIColor.systemBackground
-                }))
-                .shadow(color: Color(.sRGBLinear, white: 0, opacity: 0.05), radius: 10, y: 2)
+                .fill(AppTheme.cardGradient(for: colorScheme))
+                .shadow(color: colorScheme == .dark
+                    ? Color.purple.opacity(0.08)
+                    : Color.orange.opacity(0.10),
+                    radius: 12, y: 4)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(
+                    colorScheme == .dark
+                        ? Color.white.opacity(0.06)
+                        : Color.white.opacity(0.5),
+                    lineWidth: 0.5
+                )
         )
     }
 }
@@ -379,7 +401,7 @@ struct AudioControlPanel: View {
 struct AudioWaveform: View {
     let isActive: Bool
     let color: Color
-    
+
     var body: some View {
         HStack(spacing: 3) {
             ForEach(0..<5) { index in
@@ -398,7 +420,7 @@ private struct WaveBar: View {
     let isActive: Bool
     let color: Color
     @State private var height: CGFloat = 4
-    
+
     var body: some View {
         RoundedRectangle(cornerRadius: 2)
             .fill(color)
@@ -416,7 +438,7 @@ private struct WaveBar: View {
                 }
             }
     }
-    
+
     private func startAnimation() {
         withAnimation(
             .easeInOut(duration: 0.6)
@@ -426,13 +448,13 @@ private struct WaveBar: View {
             height = heightForBar(index: index)
         }
     }
-    
+
     private func stopAnimation() {
         withAnimation(.easeOut(duration: 0.2)) {
-            height = 4 // Reset to minimum height when inactive
+            height = 4
         }
     }
-    
+
     private func heightForBar(index: Int) -> CGFloat {
         let heights: [CGFloat] = [15, 25, 20, 25, 15]
         return heights[index]
@@ -441,16 +463,17 @@ private struct WaveBar: View {
 
 struct LiveIndicator: View {
     let isOnline: Bool
-    
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         Text("LIVE")
             .font(.system(.caption, design: .monospaced))
-            .foregroundColor(.green)
+            .foregroundColor(AppTheme.liveAccent(for: colorScheme))
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(
                 RoundedRectangle(cornerRadius: 4)
-                    .stroke(Color.green, lineWidth: 1)
+                    .stroke(AppTheme.liveAccent(for: colorScheme), lineWidth: 1)
             )
             .opacity(isOnline ? 1 : 0.3)
     }
@@ -461,14 +484,14 @@ struct PowerToggle: View {
     let isOn: Bool
     let color: Color
     let onToggle: () -> Void
-    
+
     init(isOn: Bool, color: Color, onToggle: @escaping () -> Void) {
         self.isOn = isOn
         self._isToggled = State(initialValue: isOn)
         self.color = color
         self.onToggle = onToggle
     }
-    
+
     var body: some View {
         Toggle("", isOn: Binding(
             get: { isOn },
@@ -486,7 +509,7 @@ struct PowerToggle: View {
 
 struct PowerToggleStyle: ToggleStyle {
     let color: Color
-    
+
     func makeBody(configuration: Configuration) -> some View {
         RoundedRectangle(cornerRadius: 16)
             .fill(configuration.isOn ? color : Color.gray.opacity(0.3))
@@ -509,7 +532,7 @@ struct PowerToggleStyle: ToggleStyle {
 struct VolumeSlider: View {
     let value: Binding<Float>
     let color: Color
-    
+
     var body: some View {
         Slider(value: value)
             .accentColor(color)
@@ -519,8 +542,17 @@ struct VolumeSlider: View {
 // MARK: - Style Extensions
 extension View {
     func sectionHeaderStyle() -> some View {
-        self.font(.system(.subheadline, design: .monospaced))
-            .foregroundColor(.gray)
+        self.modifier(ThemedSectionHeader())
+    }
+}
+
+private struct ThemedSectionHeader: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content
+            .font(.system(.subheadline, design: .monospaced))
+            .foregroundColor(AppTheme.secondaryText(for: colorScheme))
     }
 }
 

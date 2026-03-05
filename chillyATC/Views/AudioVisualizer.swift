@@ -3,12 +3,13 @@ import SwiftUI
 struct AudioVisualizer: View {
     let isActive: Bool
     @State private var animation = false
-    
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         HStack(spacing: 4) {
             ForEach(0..<5) { index in
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(Color.green)
+                    .fill(AppTheme.atcAccent(for: colorScheme))
                     .frame(width: 3)
                     .frame(height: 20)
                     .scaleEffect(y: animation ? randomHeight(for: index) : 0.3, anchor: .bottom)
